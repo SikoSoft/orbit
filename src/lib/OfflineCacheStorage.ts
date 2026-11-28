@@ -312,7 +312,8 @@ export class OfflineCacheStorage implements StorageSchema {
   storageSource = StorageSource.CLOUD;
 
   private readonly db = new CacheSQLiteStorage();
-  private isOnline = navigator.onLine;
+  private networkOnline = navigator.onLine;
+  private forcedOffline = false;
   private syncInProgress = false;
 
   constructor() {
@@ -322,13 +323,39 @@ export class OfflineCacheStorage implements StorageSchema {
     );
     window.addEventListener('online', () => {
       console.log('[orbit/offline] network came ONLINE — triggering syncPendingQueue');
-      this.isOnline = true;
+      this.networkOnline = true;
       void this.syncPendingQueue();
     });
     window.addEventListener('offline', () => {
       console.log('[orbit/offline] network went OFFLINE — writes will be queued');
-      this.isOnline = false;
+      this.networkOnline = false;
     });
+  }
+
+  private get isOnline(): boolean {
+    return this.networkOnline && !this.forcedOffline;
+  }
+
+  get isForcedOffline(): boolean {
+    return this.forcedOffline;
+  }
+
+  /**
+   * Forces cache-only behaviour regardless of the browser's network state.
+   * Used by quick load so the app can boot from the local cache without
+   * waiting on network requests. Lifting the override syncs pending writes.
+   */
+  async setForcedOffline(forced: boolean): Promise<void> {
+    if (this.forcedOffline === forced) {
+      return;
+    }
+
+    console.log('[orbit/offline] setForcedOffline: %s', forced);
+    this.forcedOffline = forced;
+
+    if (!forced) {
+      await this.syncPendingQueue();
+    }
   }
 
   // ─── Entity Configs ─────────────────────────────────────────────────────────

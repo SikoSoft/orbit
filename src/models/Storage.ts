@@ -44,6 +44,7 @@ export enum StorageItemKey {
   VIEW_KEY = 'view',
   ADVANCED_MODE_KEY = 'advancedMode',
   DEBUG_MODE_KEY = 'debugMode',
+  QUICK_LOAD_KEY = 'quickLoad',
   LIST_CONFIGS_KEY = 'listConfigs',
   LIST_CONTEXT_MODE = 'listContextMode',
   LIST_CONTEXT = 'listContext',

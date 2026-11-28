@@ -154,6 +154,7 @@
   "noItemsFound": "No items found",
   "advancedMode": "Advanced mode",
   "debugMode": "Debug mode",
+  "quickLoad": "Quick load",
   "forbiddenMessage": "You need to login to view this.",
   "configSaved": "The configuration has been saved",
   "configDeleted": "The configuration has been deleted",

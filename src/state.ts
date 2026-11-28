@@ -124,6 +124,13 @@ export class AppState {
   public debugMode: boolean = false;
 
   @observable
+  @persisted(StorageItemKey.QUICK_LOAD_KEY, {
+    parse: v => v === '1',
+    serialize: v => (v ? '1' : '0'),
+  })
+  public quickLoad: boolean = false;
+
+  @observable
   public selectMode: boolean = false;
 
   @observable
@@ -462,6 +469,11 @@ export class AppState {
   @action
   setDebugMode(state: boolean): void {
     this.debugMode = state;
+  }
+
+  @action
+  setQuickLoad(state: boolean): void {
+    this.quickLoad = state;
   }
 
   @action

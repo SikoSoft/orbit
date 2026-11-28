@@ -4,6 +4,7 @@ import { MobxLitElement } from '@adobe/lit-mobx';
 
 import { PageView, defaultPageView } from '@/models/Page';
 import { storage } from '@/lib/Storage';
+import { offlineCacheStorage } from '@/lib/OfflineCacheStorage';
 import { appState } from '@/state';
 import { ViewElement } from '@/lib/ViewElement';
 import { api } from '@/lib/Api';
@@ -73,6 +74,7 @@ export class AppContainer extends MobxLitElement {
   public state = appState;
   private appRouter?: Router;
   private routerView: HTMLDivElement | null = null;
+  private initialRestore: Promise<void> = Promise.resolve();
 
   @state() view: PageView = defaultPageView;
   @state() ready: boolean = false;
@@ -152,7 +154,13 @@ export class AppContainer extends MobxLitElement {
       }, 100);
     });
 
-    this.restoreState();
+    if (this.state.quickLoad) {
+      console.log('[orbit] quick load: booting in offline mode from cache');
+      this.state.setOnline(false);
+      void offlineCacheStorage.setForcedOffline(true);
+    }
+
+    this.initialRestore = this.restoreState();
   }
 
   disconnectedCallback(): void {
@@ -226,7 +234,24 @@ export class AppContainer extends MobxLitElement {
     if (!this.state.online) {
       this.state.setOnline(true);
     }
+
+    if (offlineCacheStorage.isForcedOffline) {
+      void this.exitQuickLoadOffline();
+    }
   };
+
+  private async exitQuickLoadOffline(): Promise<void> {
+    console.log('[orbit] quick load: network reachable, switching to online');
+    await offlineCacheStorage.setForcedOffline(false);
+    await this.initialRestore;
+    await this.restoreState(true);
+
+    if (!this.viewComponent) {
+      return;
+    }
+
+    this.viewComponent.sync(true);
+  }
 
   setAuthToken(authToken: string): void {
     api.setAuthToken(authToken);
@@ -240,9 +265,15 @@ export class AppContainer extends MobxLitElement {
     }
   }
 
-  private async restoreState(): Promise<void> {
+  private async restoreState(silent: boolean = false): Promise<void> {
     console.time('[orbit] restoreState');
-    this.ready = false;
+    if (!silent) {
+      this.ready = false;
+    }
+    // While quick load holds the app offline, skip network-only fetches so the
+    // first render only depends on the local cache. They are fetched once the
+    // app switches back online.
+    const cacheOnly = offlineCacheStorage.isForcedOffline;
     try {
       this.state.setAssistEnabled(import.meta.env.APP_ENABLE_ASSIST === '1');
 
@@ -267,11 +298,14 @@ export class AppContainer extends MobxLitElement {
           await Promise.all([
             storage.getListConfigs(),
             storage.getEntityConfigs(),
-            storage.getSettings().catch(() => null),
-            storage.getWorkspaces().catch(() => {
-              workspacesFetchFailed = true;
-              return [] as typeof this.state.workspaces;
-            }),
+            cacheOnly ? null : storage.getSettings().catch(() => null),
+            // Workspaces are network-only; keep what's in state until online.
+            cacheOnly
+              ? this.state.workspaces
+              : storage.getWorkspaces().catch(() => {
+                  workspacesFetchFailed = true;
+                  return [] as typeof this.state.workspaces;
+                }),
           ]);
         console.timeEnd('[orbit] restoreState:fetchConfigs');
         console.log(
@@ -294,7 +328,7 @@ export class AppContainer extends MobxLitElement {
             translate('failedToLoadWorkspaces'),
             NotificationType.ERROR,
           );
-        } else if (workspaces.length === 0) {
+        } else if (workspaces.length === 0 && !cacheOnly) {
           const defaultResult = await storage.createWorkspace(
             translate('workspace'),
             listConfigs.map(c => c.id),

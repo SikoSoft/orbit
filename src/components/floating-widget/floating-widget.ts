@@ -240,6 +240,10 @@ export class FloatingWidget extends MobxLitElement {
     this.state.setAdvancedMode(event.detail.on);
   }
 
+  private handleToggleQuickLoadChanged(event: ToggleChangedEvent): void {
+    this.state.setQuickLoad(event.detail.on);
+  }
+
   private handleToggleDebugChanged(event: ToggleChangedEvent): void {
     this.state.setDebugMode(event.detail.on);
   }
@@ -355,6 +359,14 @@ export class FloatingWidget extends MobxLitElement {
             <ss-toggle
               @toggle-changed=${this.handleToggleAdvancedChanged}
               ?on=${this.state.advancedMode}
+            ></ss-toggle>
+          </div>
+
+          <div class="option">
+            <h4>${translate('quickLoad')}</h4>
+            <ss-toggle
+              @toggle-changed=${this.handleToggleQuickLoadChanged}
+              ?on=${this.state.quickLoad}
             ></ss-toggle>
           </div>
 
