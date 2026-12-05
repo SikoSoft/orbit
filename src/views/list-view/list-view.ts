@@ -6,6 +6,7 @@ import '@/components/entity-list-customizer/entity-list-customizer';
 import '@/components/list-config/list-config';
 import '@/components/logged-in/logged-in';
 import '@/components/public-entity-list/public-entity-list';
+import '@/components/public-list-name/public-list-name';
 import '@/components/user-header/user-header';
 import '@/components/bulk-manager/bulk-manager';
 
@@ -15,7 +16,10 @@ import { routerState, navigate } from '@/lib/Router';
 import { ViewElement } from '@/lib/ViewElement';
 import { EntityList } from '@/components/entity-list/entity-list';
 import { PublicEntityList } from '@/components/public-entity-list/public-entity-list';
-import { listReadEventName } from '@/components/public-entity-list/public-entity-list.events';
+import {
+  listReadEventName,
+  ListReadyEvent,
+} from '@/components/public-entity-list/public-entity-list.events';
 import {
   listConfigChangedEventName,
   ListConfigChangedEvent,
@@ -36,7 +40,8 @@ export class ListView extends ViewElement {
 
   private appState = appState;
 
-  @state() listReady = false;
+  @state() publicListName = '';
+  @state() isPublicList = false;
 
   @query('entity-list')
   entityList: EntityList | undefined;
@@ -46,8 +51,8 @@ export class ListView extends ViewElement {
 
   constructor() {
     super();
-    this.addEventListener(listReadEventName, () => {
-      this.listReady = true;
+    this.addEventListener(listReadEventName, (e: Event) => {
+      this.publicListName = (e as ListReadyEvent).detail.name;
     });
     this.addEventListener(listConfigChangedEventName, (e: Event) => {
       const event = e as ListConfigChangedEvent;
@@ -70,11 +75,17 @@ export class ListView extends ViewElement {
 
   connectedCallback(): void {
     super.connectedCallback();
-    window.addEventListener(
-      forbiddenApiRequestEventName,
-      this.handleForbiddenRequest,
-    );
-    if (this.isLoggedIn()) {
+    // Decided once: loading a public list adds its config to the app state.
+    this.isPublicList = this.checkIsPublicList();
+
+    // A forbidden list that isn't the user's own must not end their session.
+    if (!this.isLoggedIn() || !this.isPublicList) {
+      window.addEventListener(
+        forbiddenApiRequestEventName,
+        this.handleForbiddenRequest,
+      );
+    }
+    if (!this.isPublicList) {
       this.initAuthenticated();
     }
   }
@@ -88,15 +99,23 @@ export class ListView extends ViewElement {
   }
 
   sync(reset: boolean): void {
-    if (this.isLoggedIn()) {
-      this.entityList?.sync(reset);
-    } else {
+    if (this.isPublicList) {
       this.publicEntityList?.sync(reset);
+    } else {
+      this.entityList?.sync(reset);
     }
   }
 
   private isLoggedIn(): boolean {
     return storage.getAuthToken() !== '';
+  }
+
+  private checkIsPublicList(): boolean {
+    if (!this.isLoggedIn()) {
+      return true;
+    }
+    const id = routerState.params['id'];
+    return !!id && !this.appState.listConfigs.some(c => c.id === id);
   }
 
   private initAuthenticated(): void {
@@ -119,9 +138,10 @@ export class ListView extends ViewElement {
   }
 
   render(): TemplateResult {
-    if (!this.isLoggedIn()) {
+    if (this.isPublicList) {
       return html`
-        ${this.listReady ? html`<list-config viewOnly></list-config>` : nothing}
+        ${this.isLoggedIn() ? html`<user-header></user-header>` : nothing}
+        <public-list-name name=${this.publicListName}></public-list-name>
         <public-entity-list publicView></public-entity-list>
       `;
     }

@@ -1,4 +1,4 @@
-import { html, css, TemplateResult } from 'lit';
+import { html, css, nothing, TemplateResult } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
 import { repeat } from 'lit/directives/repeat.js';
 import { MobxLitElement } from '@adobe/lit-mobx';
@@ -320,7 +320,11 @@ export class WorkspaceSelector extends MobxLitElement {
     };
   }
 
-  render(): TemplateResult {
+  render(): TemplateResult | typeof nothing {
+    if (!this.appState.workspaces.length) {
+      return nothing;
+    }
+
     const bg = this.barBgColor;
     const color = this.adaptiveText(bg);
     const workspaceName = this.savedWorkspace?.name ?? '';

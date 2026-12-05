@@ -9,6 +9,7 @@ import {
 } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
 import { repeat } from 'lit/directives/repeat.js';
+import { ListConfig } from 'api-spec/models/List';
 
 import { translate } from '@/lib/Localization';
 import { appState } from '@/state';
@@ -250,6 +251,20 @@ export class ListConfigCarousel extends MobxLitElement {
     return !activeWorkspace || activeWorkspace.showEverything;
   }
 
+  // The active list gets a slide even if the active workspace excludes it.
+  @state()
+  get slideConfigs(): ListConfig[] {
+    const configs = this.appState.filteredListConfigs;
+    const activeId = this.appState.listConfigId;
+    if (configs.some(c => c.id === activeId)) {
+      return configs;
+    }
+    return [
+      ...configs,
+      ...this.appState.listConfigs.filter(c => c.id === activeId),
+    ];
+  }
+
   @state()
   get carouselStyles(): CSSResult[] {
     const styles: CSSResult[] = [this.defaultModeStyles];
@@ -293,7 +308,7 @@ export class ListConfigCarousel extends MobxLitElement {
       return;
     }
 
-    const config = this.appState.filteredListConfigs.find(
+    const config = this.slideConfigs.find(
       c => c.id === this.appState.listConfigId,
     );
     if (!config) {
@@ -303,7 +318,7 @@ export class ListConfigCarousel extends MobxLitElement {
     this.appState.setTitle(config.name);
     this.name = config.name;
     this.navigationIndex =
-      this.appState.filteredListConfigs.findIndex(c => c.id === config.id) +
+      this.slideConfigs.findIndex(c => c.id === config.id) +
       (this.showEverythingSlide ? 1 : 0);
   }
 
@@ -358,7 +373,7 @@ export class ListConfigCarousel extends MobxLitElement {
       }
       const offset = this.showEverythingSlide ? 1 : 0;
       const newListConfigId =
-        this.appState.filteredListConfigs[e.detail.slideIndex - offset]?.id;
+        this.slideConfigs[e.detail.slideIndex - offset]?.id;
       if (!newListConfigId || newListConfigId === this.appState.listConfigId) {
         return;
       }
@@ -370,7 +385,7 @@ export class ListConfigCarousel extends MobxLitElement {
     }
 
     const newListConfigId =
-      this.appState.filteredListConfigs[e.detail.slideIndex]?.id;
+      this.slideConfigs[e.detail.slideIndex]?.id;
     if (!newListConfigId || newListConfigId === this.appState.listConfigId) {
       return;
     }
@@ -411,7 +426,7 @@ export class ListConfigCarousel extends MobxLitElement {
                   </div>`
                 : nothing}
               ${repeat(
-                this.appState.filteredListConfigs,
+                this.slideConfigs,
                 config => config.id,
                 config =>
                   html`<div class="config-slide">

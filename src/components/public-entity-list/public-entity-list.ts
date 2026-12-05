@@ -13,6 +13,9 @@ export class PublicEntityList extends EntityList {
   @state()
   params: Record<string, string> = {};
 
+  private listName = '';
+  private restoreAppState: (() => void) | null = null;
+
   constructor() {
     super();
 
@@ -23,6 +26,45 @@ export class PublicEntityList extends EntityList {
       },
       opts: { fireImmediately: true },
     });
+  }
+
+  async connectedCallback(): Promise<void> {
+    // Logged out, there is no user state to hand back.
+    if (this.state.authToken) {
+      this.restoreAppState = this.captureAppState();
+    }
+    await super.connectedCallback();
+  }
+
+  disconnectedCallback(): void {
+    super.disconnectedCallback();
+    if (this.restoreAppState) {
+      this.restoreAppState();
+    }
+  }
+
+  // Viewing a public list borrows the shared app state, so hand it back on exit.
+  private captureAppState(): () => void {
+    const { listConfigId, listConfigs, entityConfigs } = this.state;
+    const { listFilter, listSort, listSetting } = this.state;
+
+    return (): void => {
+      this.state.setListConfigId(listConfigId);
+      this.state.setListConfigs(listConfigs);
+      this.state.setEntityConfigs(entityConfigs);
+      this.state.setListFilter(listFilter);
+      this.state.setListSort(listSort);
+      this.state.setListSetting(listSetting);
+    };
+  }
+
+  // The base class reactions outlive the element; don't let them reload it.
+  async load(more = false): Promise<void> {
+    if (!this.isConnected) {
+      return;
+    }
+
+    await super.load(more);
   }
 
   @state()
@@ -37,7 +79,11 @@ export class PublicEntityList extends EntityList {
         this.start,
         this.perPage,
       );
+      if (!this.isConnected) {
+        return { entities: [], total: 0 };
+      }
       if (listResult.isOk) {
+        this.listName = listResult.value.listConfig?.name || '';
         this.state.setEntityConfigs(listResult.value.entityConfigs);
         if (
           listResult.value.listConfig?.id &&
@@ -62,7 +108,7 @@ export class PublicEntityList extends EntityList {
         total: 0,
       };
     } finally {
-      this.dispatchEvent(new ListReadyEvent());
+      this.dispatchEvent(new ListReadyEvent({ name: this.listName }));
     }
   }
 }
