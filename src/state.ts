@@ -397,6 +397,11 @@ export class AppState {
       this._everythingFilter = toJS(this.listFilter);
     }
 
+    console.log(
+      '[orbit] state: listConfigId %s -> %s',
+      this.listConfigId,
+      id,
+    );
     this.listConfigId = id;
 
     if (this.listConfigId && this.listConfig) {

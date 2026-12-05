@@ -53,6 +53,7 @@ export class ListView extends ViewElement {
     super();
     this.addEventListener(listReadEventName, (e: Event) => {
       this.publicListName = (e as ListReadyEvent).detail.name;
+      console.log('[orbit] list-view: list-ready name=%s', this.publicListName);
     });
     this.addEventListener(listConfigChangedEventName, (e: Event) => {
       const event = e as ListConfigChangedEvent;
@@ -77,6 +78,14 @@ export class ListView extends ViewElement {
     super.connectedCallback();
     // Decided once: loading a public list adds its config to the app state.
     this.isPublicList = this.checkIsPublicList();
+    console.log(
+      '[orbit] list-view: routeId=%s loggedIn=%s isPublicList=%s activeId=%s knownIds=%o',
+      routerState.params['id'],
+      this.isLoggedIn(),
+      this.isPublicList,
+      this.appState.listConfigId,
+      this.appState.listConfigs.map(c => c.id),
+    );
 
     // A forbidden list that isn't the user's own must not end their session.
     if (!this.isLoggedIn() || !this.isPublicList) {

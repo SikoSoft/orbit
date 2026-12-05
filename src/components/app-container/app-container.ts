@@ -364,6 +364,11 @@ export class AppContainer extends MobxLitElement {
         }
 
         const listConfigId = storage.getActiveListConfigId();
+        console.log(
+          '[orbit] app-container: stored active list=%s fetched lists=%o',
+          listConfigId,
+          listConfigs.map(c => ({ id: c.id, name: c.name })),
+        );
         this.state.setListConfigId(listConfigId);
 
         const savedFilter = storage.getActiveFilter();

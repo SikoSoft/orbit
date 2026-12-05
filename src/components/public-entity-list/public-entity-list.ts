@@ -49,6 +49,7 @@ export class PublicEntityList extends EntityList {
     const { listFilter, listSort, listSetting } = this.state;
 
     return (): void => {
+      console.log('[orbit] public-entity-list: restoring list %s', listConfigId);
       this.state.setListConfigId(listConfigId);
       this.state.setListConfigs(listConfigs);
       this.state.setEntityConfigs(entityConfigs);
@@ -84,6 +85,12 @@ export class PublicEntityList extends EntityList {
       }
       if (listResult.isOk) {
         this.listName = listResult.value.listConfig?.name || '';
+        console.log(
+          '[orbit] public-entity-list: requested=%s received=%s name=%s',
+          this.listConfigId,
+          listResult.value.listConfig?.id,
+          this.listName,
+        );
         this.state.setEntityConfigs(listResult.value.entityConfigs);
         if (
           listResult.value.listConfig?.id &&
@@ -95,6 +102,12 @@ export class PublicEntityList extends EntityList {
         }
         return listResult.value;
       }
+
+      console.warn(
+        '[orbit] public-entity-list: getList failed for %s',
+        this.listConfigId,
+        listResult.error,
+      );
 
       return {
         entities: [],

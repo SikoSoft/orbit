@@ -290,6 +290,7 @@ export class ListConfigCarousel extends MobxLitElement {
     reaction(
       () => this.appState.listConfig?.name,
       name => {
+        console.log('[orbit] list-config-carousel: name changed to %s', name);
         if (name !== undefined) {
           this.name = name;
         }
@@ -301,6 +302,13 @@ export class ListConfigCarousel extends MobxLitElement {
   }
 
   sync(): void {
+    console.log(
+      '[orbit] list-config-carousel: sync viewOnly=%s activeId=%s workspaceId=%s slideIds=%o',
+      this[ListConfigCarouselProp.VIEW_ONLY],
+      this.appState.listConfigId,
+      this.appState.activeWorkspaceId,
+      this.slideConfigs.map(config => config.id),
+    );
     if (!this[ListConfigCarouselProp.VIEW_ONLY] && !this.appState.listConfigId) {
       this.appState.setTitle(translate('everything'));
       this.name = translate('everything');
@@ -312,6 +320,10 @@ export class ListConfigCarousel extends MobxLitElement {
       c => c.id === this.appState.listConfigId,
     );
     if (!config) {
+      console.warn(
+        '[orbit] list-config-carousel: no slide for active list, name stays %s',
+        this.name,
+      );
       return;
     }
 
@@ -320,6 +332,11 @@ export class ListConfigCarousel extends MobxLitElement {
     this.navigationIndex =
       this.slideConfigs.findIndex(c => c.id === config.id) +
       (this.showEverythingSlide ? 1 : 0);
+    console.log(
+      '[orbit] list-config-carousel: displaying name=%s navigationIndex=%d',
+      this.name,
+      this.navigationIndex,
+    );
   }
 
   enableEditMode(): void {
@@ -354,6 +371,7 @@ export class ListConfigCarousel extends MobxLitElement {
   }
 
   setListConfigId(listConfigId: string): void {
+    console.log('[orbit] list-config-carousel: slid to %s', listConfigId);
     storage.saveActiveListConfigId(listConfigId);
     this.appState.setListConfigId(listConfigId);
     this.dispatchEvent(new ListConfigChangedEvent({ listConfigId }));
